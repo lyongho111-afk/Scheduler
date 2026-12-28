@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>호텔 하우스키핑 스케줄러</title>
+  <style>
+    :root{font-family:Inter,"Noto Sans KR",Arial,sans-serif;color:#1b2b28;background:#f4f7f5;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}
+    .layout{display:grid;grid-template-columns:235px 1fr;min-height:100vh}
+    aside{background:#173c35;color:#eaf4ef;padding:28px 18px}
+    .brand{font-size:17px;font-weight:750;letter-spacing:-.4px;margin:2px 8px 36px}
+    .brand small{display:block;color:#a6c8bc;font-size:11px;font-weight:500;margin-top:8px;letter-spacing:.7px}
+    nav{display:grid;gap:7px}nav button{border:0;text-align:left;color:#c5d9d2;background:transparent;padding:12px 13px;border-radius:9px;cursor:pointer}
+    nav button.active,nav button:hover{background:#28564c;color:white}
+    main{max-width:1450px;width:100%;margin:auto;padding:35px 42px 60px}
+    header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:27px}
+    h1{font-size:27px;letter-spacing:-1px;margin:0 0 7px}.sub{color:#71827d;font-size:13px}
+    .date{border:1px solid #dce5e0;border-radius:9px;background:white;padding:10px 12px;color:#294a42}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:14px;margin-bottom:22px}
+    .card,.panel{background:#fff;border:1px solid #e4ebe7;border-radius:13px;box-shadow:0 2px 7px #183d3510}
+    .card{padding:18px 20px}.card-label{font-size:12px;color:#75857f}.card-value{font-size:26px;font-weight:700;margin-top:10px;letter-spacing:-1px}
+    .panel{padding:21px;margin-bottom:17px}.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
+    h2{font-size:16px;margin:0}.muted{color:#778780;font-size:12px}
+    .toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+    .btn{border:0;border-radius:8px;background:#1f6b58;color:#fff;padding:10px 14px;font-weight:650;font-size:13px;cursor:pointer}
+    .btn:hover{background:#195342}.btn.secondary{background:#edf4f0;color:#315d50}.btn.small{padding:7px 10px;font-size:12px}
+    .forms{display:grid;grid-template-columns:repeat(4,minmax(135px,1fr));gap:11px;align-items:end}
+    label{display:grid;gap:6px;color:#61736d;font-size:12px}
+    input,select{width:100%;border:1px solid #dce5e0;border-radius:8px;padding:10px 11px;background:white;color:#243b35;font-size:13px}
+    input[type=file]{padding:7px}
+    table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:#75857f;font-size:11px;font-weight:650;padding:10px 9px;border-bottom:1px solid #e8eeeb;white-space:nowrap}
+    td{padding:11px 9px;border-bottom:1px solid #eff3f1;vertical-align:middle}tbody tr:last-child td{border-bottom:0}
+    .badge{display:inline-flex;padding:4px 8px;border-radius:20px;background:#edf5f1;color:#38725f;font-size:11px}
+    .badge.priority{background:#fff3df;color:#a36813}.badge.pending{background:#f1f2f2;color:#69736f}
+    .empty{text-align:center;color:#8a9691;padding:26px 10px}.hidden{display:none!important}
+    .notice{font-size:12px;color:#71827d;line-height:1.6;margin:11px 0 0}
+    .alert{padding:11px 13px;border-radius:8px;background:#fff2e9;color:#9d4c22;font-size:13px;margin:0 0 14px;white-space:pre-wrap}
+    .section-title{font-size:12px;color:#6b7c75;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin:23px 0 10px}
+    dialog{border:1px solid #dce5e0;border-radius:13px;width:min(760px,94vw);padding:24px;box-shadow:0 12px 50px #122c2650}dialog::backdrop{background:#122c2670}
+    .checkbox-list{display:flex;gap:8px;flex-wrap:wrap;min-width:180px}.check-chip{display:flex;align-items:center;gap:5px;border:1px solid #e4ebe7;border-radius:7px;padding:5px 7px;font-size:11px;white-space:nowrap}.check-chip input{width:auto;margin:0}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}aside{padding:15px 17px}.brand{margin:2px 8px 13px}nav{display:flex;overflow:auto}nav button{white-space:nowrap}main{padding:25px 18px}.forms{grid-template-columns:repeat(2,minmax(130px,1fr))}}
+    @media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}header{gap:12px;flex-direction:column}.forms{grid-template-columns:1fr 1fr}.table-wrap{overflow:auto}table{min-width:610px}}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">ROOMFLOW<small>HOUSEKEEPING OPERATIONS</small></div>
+    <nav>
+      <button class="active" data-page="schedule">오늘의 스케줄</button>
+      <button data-page="records">일별 청소기록</button>
+      <button data-page="payroll">월별 급여자료</button>
+      <button data-page="hotels">호텔 관리</button>
+      <button data-page="teams">팀 · 직원 관리</button>
+      <button data-page="rooms">객실 관리</button>
+    </nav>
+  </aside>
+  <main>
+    <header>
+      <div><h1 id="page-title">오늘의 스케줄</h1><div class="sub" id="page-subtitle">내일 청소할 객실을 가져오고 팀별로 배정하세요.</div></div>
+      <div class="toolbar"><input class="date" id="work-date" type="date"><button class="btn secondary" id="logout-button">로그아웃</button></div>
+    </header>
+    <div id="alert" class="alert hidden"></div>
+    <section id="schedule-page">
+      <div class="stats">
+        <div class="card"><div class="card-label">대상 객실</div><div class="card-value" id="stat-total">0</div></div>
+        <div class="card"><div class="card-label">배정 완료</div><div class="card-value" id="stat-assigned">0</div></div>
+        <div class="card"><div class="card-label">배정 대기</div><div class="card-value" id="stat-pending">0</div></div>
+        <div class="card"><div class="card-label">직원 확인</div><div class="card-value" id="stat-confirmed">0</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>다음 날 객실 엑셀 가져오기</h2><div class="muted" style="margin-top:5px">첫 행은 열 이름, 그 다음 행부터 객실 정보를 입력하세요.</div></div></div>
+        <form id="import-form" class="forms">
+          <label style="grid-column:span 2">엑셀 파일 (.xlsx)<input type="file" id="excel-file" accept=".xlsx,.xls" required></label>
+          <button class="btn" type="submit">객실 목록 가져오기</button>
+          <button class="btn secondary" type="button" id="template-button">엑셀 양식 다운로드</button>
+        </form>
+        <p class="notice">필수 열: 호텔, 층, 객실번호, 난이도(1~3 또는 쉬움/보통/어려움). 선택 열: 우선순위(예/아니오). 호텔 이름은 등록된 호텔과 일치해야 합니다.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>일일 배정표</h2><div class="muted" id="timing-summary" style="margin-top:5px"></div></div><div class="toolbar"><button id="generate-button" class="btn">스케줄 생성</button><button id="refresh-button" class="btn secondary">새로고침</button></div></div>
+        <div class="table-wrap"><table><thead><tr><th>상태</th><th>호텔</th><th>층 / 객실</th><th>난이도</th><th>우선</th><th>팀 / 청소원</th><th>예상 시간</th><th>확인</th></tr></thead><tbody id="schedule-table"></tbody></table></div>
+        <div class="notice">스케줄 생성 후 확인 대기 상태로 표시됩니다. 직원이 배정을 확인하면 해당 배정은 다시 생성할 수 없습니다.</div>
+      </div>
+      <div class="panel"><div class="panel-head"><div><h2>직원별 일일 작업량</h2><div class="muted" style="margin-top:5px">객실 청소시간과 객실 사이 이동시간을 합산합니다.</div></div></div><div class="table-wrap"><table><thead><tr><th>호텔 / 팀</th><th>청소원</th><th>객실 수</th><th>예상 총 시간</th><th>최대</th></tr></thead><tbody id="load-table"></tbody></table></div></div>
+      <div class="panel hidden" id="unassigned-panel"><div class="panel-head"><h2>미배정 객실</h2></div><div id="unassigned-list"></div></div>
+    </section>
+    <section id="hotels-page" class="hidden">
+      <div class="panel"><div class="panel-head"><h2>호텔 등록</h2></div><form id="hotel-form" class="forms">
+        <label>호텔 이름<input name="name" required placeholder="예: 서울 센트럴 호텔"></label>
+        <label style="grid-column:span 2">주소<input name="address" placeholder="호텔 주소"></label>
+        <button class="btn">호텔 추가</button>
+      </form></div>
+      <div class="panel"><div class="panel-head"><h2>등록된 호텔</h2></div><div class="table-wrap"><table><thead><tr><th>호텔</th><th>주소</th><th>상태</th><th>관리</th></tr></thead><tbody id="hotels-table"></tbody></table></div></div>
+    </section>
+    <section id="teams-page" class="hidden">
+      <div class="panel"><div class="panel-head"><h2>팀 등록</h2></div><form id="team-form" class="forms">
+        <label>팀 이름<input name="name" required placeholder="예: A팀"></label><label>담당 호텔<select name="hotelId" class="hotel-select" required></select></label><button class="btn">팀 추가</button>
+      </form></div>
+      <div class="panel"><div class="panel-head"><h2>직원 등록</h2></div><form id="worker-form" class="forms">
+        <label>직원 ID / 사번<input name="employeeCode" required placeholder="예: EMP-001"></label><label>이름<input name="name" required></label>
+        <label>전화번호<input name="phoneNumber" type="tel" required></label><label>이메일 주소<input name="email" type="email" required></label>
+        <label>거래 은행<input name="bankName" required></label><label>급여 통장번호<input name="bankAccountNumber" required autocomplete="off"></label>
+        <label>나이<input name="age" type="number" min="15" max="100" required></label><label>성별<select name="gender" required><option value="MALE">남성</option><option value="FEMALE">여성</option><option value="OTHER">기타</option><option value="UNDISCLOSED">미기재</option></select></label>
+        <label style="grid-column:span 2">주소<input name="address" required></label><label>소속 팀<select name="teamId" class="team-select" required></select></label>
+        <label>역할<select name="role"><option value="CLEANER">청소원</option><option value="MANAGER">팀장</option></select></label>
+        <label>1일 최대 객실<input name="maxDailyRooms" type="number" min="1" value="8" required></label><button class="btn">직원 등록</button>
+      </form><p class="notice">직원 ID는 사번입니다. 은행 계좌 및 직원 개인정보는 관리자 인증 후에만 조회할 수 있습니다. 팀장도 청소 배정에 참여합니다.</p></div>
+      <div class="panel"><div class="panel-head"><h2>등록된 팀</h2></div><div class="table-wrap"><table><thead><tr><th>호텔</th><th>팀</th><th>팀장</th><th>상태</th><th>관리</th></tr></thead><tbody id="teams-table"></tbody></table></div></div>
+      <div class="panel"><div class="panel-head"><h2>월 휴무 등록</h2></div><form id="dayoff-form" class="forms">
+        <label>직원<select name="workerId" class="worker-select" required></select></label><label>휴무 날짜<input name="date" type="date" required></label><button class="btn">휴무 등록</button>
+      </form><p class="notice">매월 최소 4일 휴무가 보장되도록 월 근무일을 제한합니다. 등록된 휴무일은 해당 날짜 배정에서 제외됩니다.</p></div>
+      <div class="panel"><div class="panel-head"><h2>팀 및 직원</h2></div><div class="table-wrap"><table><thead><tr><th>호텔 / 팀</th><th>ID / 이름</th><th>연락처 / 이메일</th><th>은행 / 계좌</th><th>나이 / 성별</th><th>주소</th><th>역할</th><th>일일 최대 객실</th><th>상태</th><th>관리</th></tr></thead><tbody id="workers-table"></tbody></table></div></div>
+    </section>
+    <section id="rooms-page" class="hidden">
+      <div class="panel"><div class="panel-head"><h2>객실 등록</h2><span class="muted">호텔별 관리 대상 객실을 등록합니다.</span></div><form id="room-form" class="forms">
+        <label>호텔<select name="hotelId" class="hotel-select" required></select></label><label>층<input name="floor" type="number" min="1" max="100" required placeholder="예: 12"></label>
+        <label>객실 번호<input name="roomNumber" required placeholder="예: 1203"></label><label>관리 대상<select name="managed"><option value="true">예</option><option value="false">아니오</option></select></label><button class="btn">객실 추가</button>
+      </form></div>
+      <div class="panel"><div class="panel-head"><h2>객실 목록</h2><label style="max-width:220px">호텔 필터<select id="room-filter" class="hotel-select"></select></label></div><div class="table-wrap"><table><thead><tr><th>호텔</th><th>층</th><th>객실 번호</th><th>관리 대상</th><th>관리</th></tr></thead><tbody id="rooms-table"></tbody></table></div></div>
+      <div class="panel"><div class="panel-head"><h2>기본 비치물품 체크 목록</h2><button type="button" class="btn" id="amenity-save-defaults">선택 상태 저장</button></div><form id="amenity-form" class="forms"><label style="grid-column:span 2">물품 이름<input name="name" required placeholder="예: 면도기"></label><button class="btn">물품 추가</button></form><div class="table-wrap" style="margin-top:15px"><table><thead><tr><th>선택</th><th>물품</th><th>상태</th><th>관리</th></tr></thead><tbody id="amenities-table"></tbody></table></div></div>
+    </section>
+    <section id="records-page" class="hidden">
+      <div class="panel"><div class="panel-head"><div><h2>일별 청소 실적 입력</h2><div class="muted" style="margin-top:5px">배정된 객실별 시간대, 시작·완료 시각, 난이도, 비치물품 및 특이사항을 기록합니다.</div></div><button id="records-refresh" class="btn secondary">새로고침</button></div>
+        <div class="table-wrap"><table><thead><tr><th>호텔 / 객실</th><th>담당 사원</th><th>시간대</th><th>시작</th><th>완료</th><th>난이도</th><th>기본 비치물품 확인</th><th>특이사항</th><th>저장</th></tr></thead><tbody id="records-table"></tbody></table></div>
+        <p class="notice">완료 시각이 시작 시각보다 이르면 다음 날 완료로 계산합니다. 청소 소요 시간은 시작·완료 시각으로 자동 계산됩니다.</p>
+      </div>
+    </section>
+    <section id="payroll-page" class="hidden">
+      <div class="panel"><div class="panel-head"><div><h2>월별 급여 실적 생성</h2><div class="muted" style="margin-top:5px">근무일, 객실수, 난이도별 건수, 청소시간과 상세 내역을 월별 스냅샷으로 저장합니다. 급여 금액은 계산하지 않습니다.</div></div></div>
+        <div class="toolbar"><label style="max-width:200px">대상 월<input type="month" id="payroll-month"></label><button class="btn" id="payroll-generate">월별 기록 생성 / 갱신</button><button class="btn secondary" id="payroll-export" disabled>엑셀 다운로드</button></div><p class="notice" id="payroll-meta">월별 기록을 생성하면 집계와 일별 상세 내역을 확인하고 엑셀로 내려받을 수 있습니다.</p>
+      </div>
+      <div class="panel"><div class="panel-head"><h2>개인별 월 집계</h2></div><div class="table-wrap"><table><thead><tr><th>직원 ID</th><th>이름</th><th>은행</th><th>급여 통장번호</th><th>근무일</th><th>총 객실</th><th>쉬움</th><th>보통</th><th>어려움</th><th>청소시간</th></tr></thead><tbody id="payroll-table"></tbody></table></div></div>
+      <div class="panel"><div class="panel-head"><h2>월별 일일 상세</h2></div><div class="table-wrap"><table><thead><tr><th>날짜</th><th>직원 ID / 이름</th><th>호텔 / 객실</th><th>시간대</th><th>시작 / 완료</th><th>난이도</th><th>비치물품 체크</th><th>특이사항</th></tr></thead><tbody id="payroll-details"></tbody></table></div></div>
+    </section>
+  </main>
+</div>
+<dialog id="worker-edit-dialog"><form id="worker-edit-form" class="forms">
+  <h2 style="grid-column:1/-1">직원 정보 수정</h2><input type="hidden" name="workerId">
+  <label>직원 ID / 사번<input name="employeeCode" required></label><label>이름<input name="name" required></label>
+  <label>전화번호<input name="phoneNumber" type="tel" required></label><label>이메일 주소<input name="email" type="email" required></label>
+  <label>거래 은행<input name="bankName" required></label><label>급여 통장번호<input name="bankAccountNumber" required autocomplete="off"></label>
+  <label>나이<input name="age" type="number" min="15" max="100" required></label><label>성별<select name="gender" required><option value="MALE">남성</option><option value="FEMALE">여성</option><option value="OTHER">기타</option><option value="UNDISCLOSED">미기재</option></select></label>
+  <label style="grid-column:span 2">주소<input name="address" required></label><label>소속 팀<select name="teamId" class="team-select" required></select></label>
+  <label>역할<select name="role"><option value="CLEANER">청소원</option><option value="MANAGER">팀장</option></select></label>
+  <label>1일 최대 객실<input name="maxDailyRooms" type="number" min="1" required></label>
+  <div class="toolbar" style="grid-column:1/-1;justify-content:flex-end"><button type="button" class="btn secondary" id="worker-edit-cancel">취소</button><button class="btn">저장</button></div>
+</form></dialog>
+<script>
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  let schedulerSettings = {easyMinutes:20,mediumMinutes:35,hardMinutes:50,movementMinutes:10,maxDailyMinutes:360,minimumMonthlyDaysOff:4};
+  let amenityItems=[];
+  let workerData=[];
+  let csrfDetails=null;
+  const today = new Date();
+  const tomorrow = new Date(today.getTime() - today.getTimezoneOffset() * 60000);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  $("#work-date").value = tomorrow.toISOString().slice(0, 10);
+  $("#payroll-month").value = today.toISOString().slice(0, 7);
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  async function getCsrf() {
+    if(csrfDetails)return csrfDetails;
+    const response=await fetch("/api/csrf");
+    if(response.status===401){window.location.href="/login";throw new Error("로그인이 필요합니다.");}
+    if(!response.ok)throw new Error("보안 토큰을 불러오지 못했습니다.");
+    csrfDetails=await response.json();return csrfDetails;
+  }
+  async function api(url, options = {}) {
+    const method=(options.method||"GET").toUpperCase();
+    const headers=new Headers(options.headers||{});
+    if(!["GET","HEAD","OPTIONS","TRACE"].includes(method)){
+      const csrf=await getCsrf();headers.set(csrf.headerName,csrf.token);
+    }
+    const response=await fetch(url,{...options,headers});
+    if(response.status===401||(response.redirected&&new URL(response.url).pathname==="/login")){window.location.href="/login";throw new Error("로그인이 필요합니다.");}
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {const error=new Error(body.error || body.message || "요청을 처리하지 못했습니다.");error.status=response.status;throw error;}
+    return body;
+  }
+  function showError(error) { const box=$("#alert"); box.textContent=error.message; box.classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"}); }
+  function clearError() { $("#alert").classList.add("hidden"); }
+  function formBody(form) { return Object.fromEntries(new FormData(form).entries()); }
+  function emptyRow(columns, text="등록된 데이터가 없습니다.") { return `<tr><td class="empty" colspan="${columns}">${text}</td></tr>`; }
+  async function refreshAll() {
+    clearError();
+    try {
+      const [hotels, teams, workers, rooms, settings, amenities] = await Promise.all([
+        api("/api/hotels"), api("/api/teams"), api("/api/workers"), api("/api/rooms"),
+        api("/api/settings"),api("/api/amenities")
+      ]);
+      workerData=workers;
+      schedulerSettings=settings;
+      amenityItems=amenities.filter(x=>x.active);
+      $("#timing-summary").textContent=`난이도별 ${settings.easyMinutes}/${settings.mediumMinutes}/${settings.hardMinutes}분 · 객실 간 이동 ${settings.movementMinutes}분 · 1인 최대 ${settings.maxDailyMinutes/60}시간 · 월 휴무 ${settings.minimumMonthlyDaysOff}일 이상`;
+      const hotelOptions = `<option value="">호텔을 선택하세요</option>`+hotels.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
+      $$(".hotel-select").forEach(select=>{
+        const selected=select.value; select.innerHTML=(select.id==="room-filter"?`<option value="">전체 호텔</option>`:hotelOptions);
+        if(selected) select.value=selected;
+      });
+      $$(".team-select").forEach(select=>{select.innerHTML=teams.length?teams.map(x=>`<option value="${x.id}">${esc(x.hotelName)} · ${esc(x.name)}</option>`).join(""):`<option value="">팀을 먼저 등록하세요</option>`;});
+      $(".worker-select").innerHTML=workers.filter(x=>x.role==="CLEANER").map(x=>`<option value="${x.id}">${esc(x.name)} · ${esc(x.teamName)}</option>`).join("")||`<option value="">직원을 먼저 등록하세요</option>`;
+      $("#hotels-table").innerHTML=hotels.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.address)}</td><td>${x.active?"운영 중":"중지"}</td><td><button class="btn small status-toggle" data-kind="hotel" data-id="${x.id}" data-active="${!x.active}">${x.active?"중지":"재개"}</button></td></tr>`).join("")||emptyRow(4);
+      $("#teams-table").innerHTML=teams.map(x=>`<tr><td>${esc(x.hotelName)}</td><td>${esc(x.name)}</td><td>${esc(x.managerName)||"미등록"}</td><td>${x.active?"운영 중":"중지"}</td><td><button class="btn small status-toggle" data-kind="team" data-id="${x.id}" data-active="${!x.active}">${x.active?"중지":"재개"}</button></td></tr>`).join("")||emptyRow(5);
+      $("#workers-table").innerHTML=workers.map(x=>`<tr><td>${esc(x.hotelName)} / ${esc(x.teamName)}</td><td>${esc(x.employeeCode)} / ${esc(x.name)}</td><td>${esc(x.phoneNumber)}<br>${esc(x.email)}</td><td>${esc(x.bankName)}<br>${esc(maskAccount(x.bankAccountNumber))}</td><td>${esc(x.age)} / ${esc(genderLabel(x.gender))}</td><td>${esc(x.address)}</td><td>${x.role==="MANAGER"?"팀장":"청소원"}</td><td>${x.role==="CLEANER"?x.maxDailyRooms:"—"}</td><td>${x.active?"재직":"중지"}</td><td><button class="btn small worker-edit" data-id="${x.id}">수정</button> <button class="btn small status-toggle" data-kind="worker" data-id="${x.id}" data-active="${!x.active}">${x.active?"중지":"재개"}</button></td></tr>`).join("")||emptyRow(10);
+      renderRooms(rooms);
+      renderAmenities(amenities);
+      await refreshSchedule();
+      await refreshRecords();
+      if(!$("#payroll-page").classList.contains("hidden"))await refreshPayroll();
+    } catch(error) { showError(error); }
+  }
+  function maskAccount(value){const account=String(value||"");return account.length>4?`•••• ${account.slice(-4)}`:account;}
+  function genderLabel(value){return ({MALE:"남성",FEMALE:"여성",OTHER:"기타",UNDISCLOSED:"미기재"})[value]||"";}
+  function renderAmenities(amenities){
+    $("#amenities-table").innerHTML=amenities.map(x=>`<tr><td><input type="checkbox" class="amenity-default-checkbox" data-id="${x.id}" ${x.active?"checked":""}></td><td>${esc(x.name)}</td><td>${x.active?"사용":"중지"}</td><td><button class="btn small amenity-toggle" data-id="${x.id}" data-active="${!x.active}">${x.active?"사용 중지":"다시 사용"}</button></td></tr>`).join("")||emptyRow(4);
+  }
+  async function renderRooms(initial) {
+    try {
+      const hotelId=$("#room-filter").value;
+      const rooms=hotelId?await api(`/api/rooms?hotelId=${encodeURIComponent(hotelId)}`):initial;
+      $("#rooms-table").innerHTML=rooms.map(x=>`<tr><td>${esc(x.hotelName)}</td><td>${x.floor}층</td><td>${esc(x.roomNumber)}</td><td>${x.managed?"관리":"제외"}</td><td><button class="btn small room-toggle" data-id="${x.id}" data-managed="${!x.managed}">${x.managed?"관리 제외":"관리 대상"}</button></td></tr>`).join("")||emptyRow(5);
+    } catch(error) { showError(error); }
+  }
+  async function refreshSchedule() {
+    try {
+      const rows=await api(`/api/schedules?date=${encodeURIComponent($("#work-date").value)}`);
+      const assigned=rows.filter(x=>x.assignmentId!=null), confirmed=assigned.filter(x=>x.confirmed);
+      $("#stat-total").textContent=rows.length;
+      $("#stat-assigned").textContent=assigned.length;
+      $("#stat-pending").textContent=rows.length-assigned.length;
+      $("#stat-confirmed").textContent=confirmed.length;
+      const loads=new Map();
+      assigned.forEach(row=>{
+        const key=row.workerId;
+        if(!loads.has(key))loads.set(key,{hotelName:row.hotelName,teamName:row.teamName,workerName:row.workerName,minutes:0,count:0});
+        const load=loads.get(key);load.minutes+=row.estimatedMinutes;load.count++;
+      });
+      const duration=minutes=>`${Math.floor(minutes/60)}시간 ${minutes%60}분`;
+      $("#load-table").innerHTML=[...loads.values()].map(load=>{
+        const total=load.minutes+Math.max(0,load.count-1)*schedulerSettings.movementMinutes;
+        return `<tr><td>${esc(load.hotelName)} / ${esc(load.teamName)}</td><td>${esc(load.workerName)}</td><td>${load.count}실</td><td>${duration(total)}</td><td>${duration(schedulerSettings.maxDailyMinutes)}</td></tr>`;
+      }).join("")||emptyRow(5,"배정이 생성되면 직원별 총 작업시간이 표시됩니다.");
+      $("#schedule-table").innerHTML=rows.map(x=>`<tr>
+        <td>${x.assignmentId?`<span class="badge">${x.confirmed?"확인 완료":"확인 대기"}</span>`:`<span class="badge pending">미배정</span>`}</td>
+        <td>${esc(x.hotelName)}</td><td>${x.floor}층 / ${esc(x.roomNumber)}</td>
+        <td>${["","쉬움","보통","어려움"][x.difficulty]}</td><td>${x.priority?`<span class="badge priority">우선</span>`:"—"}</td>
+        <td>${x.workerName?`${esc(x.teamName)} / ${esc(x.workerName)}`:"—"}</td>
+        <td>${x.estimatedMinutes?`${x.estimatedMinutes}분`:"—"}</td>
+        <td>${x.assignmentId&&!x.confirmed?`<button class="btn small confirm-button" data-id="${x.assignmentId}">확인</button>`:x.confirmed?"완료":"—"}</td>
+      </tr>`).join("")||emptyRow(8,"선택한 날짜의 객실이 없습니다. 엑셀을 가져오거나 날짜를 확인하세요.");
+    } catch(error) { showError(error); }
+  }
+  async function refreshRecords(){
+    try{
+      const rows=await api(`/api/cleaning-records?date=${encodeURIComponent($("#work-date").value)}`);
+      $("#records-table").innerHTML=rows.map(row=>{
+        const time=(value)=>String(value||"").slice(0,5);
+        const amenities=row.amenities.map((item,index)=>`<label class="check-chip"><input type="checkbox" data-field="amenity" data-name="${esc(item.name)}" ${item.checked?"checked":""}>${esc(item.name)}</label>`).join("");
+        return `<tr data-assignment="${row.assignmentId}">
+          <td>${esc(row.hotelName)}<br>${row.floor}층 ${esc(row.roomNumber)}</td>
+          <td>${esc(row.employeeCode)}<br>${esc(row.workerName)}</td>
+          <td><input data-field="timeSlot" value="${esc(row.timeSlot||"")}" placeholder="오전 / 오후" style="min-width:90px"></td>
+          <td><input data-field="startedAt" type="time" value="${time(row.startedAt)}"></td>
+          <td><input data-field="completedAt" type="time" value="${time(row.completedAt)}"></td>
+          <td><select data-field="difficulty"><option value="1" ${row.difficulty===1?"selected":""}>쉬움</option><option value="2" ${row.difficulty===2?"selected":""}>보통</option><option value="3" ${row.difficulty===3?"selected":""}>어려움</option></select></td>
+          <td><div class="checkbox-list">${amenities||"등록된 물품 없음"}</div></td>
+          <td><input data-field="notes" value="${esc(row.notes||"")}" maxlength="2000" placeholder="특이사항" style="min-width:150px"></td>
+          <td><button class="btn small record-save">${row.recordId?"수정":"저장"}</button></td></tr>`;
+      }).join("")||emptyRow(9,"선택한 날짜에 직원에게 배정된 객실이 없습니다.");
+    }catch(error){showError(error);}
+  }
+  function durationText(minutes){return `${Math.floor(minutes/60)}시간 ${minutes%60}분`;}
+  async function refreshPayroll(){
+    const [year,month]=($("#payroll-month").value||"").split("-").map(Number);
+    if(!year||!month)return;
+    try{
+      const data=await api(`/api/payroll/${year}/${month}`);
+      $("#payroll-export").disabled=!data.generated;
+      if(!data.generated){
+        $("#payroll-meta").textContent="월별 기록이 아직 생성되지 않았습니다.";
+        $("#payroll-table").innerHTML=emptyRow(10,"월별 기록을 생성해 주세요.");
+        $("#payroll-details").innerHTML=emptyRow(8,"저장된 월별 상세 기록이 없습니다.");
+        return;
+      }
+      $("#payroll-meta").textContent=`${year}년 ${month}월 기록 생성 ${data.generatedAt||""} · 직원 ${data.employeeCount}명 · 청소 기록 ${data.recordCount}건 · 생성 후 수정분은 다시 생성해야 반영됩니다.`;
+      $("#payroll-table").innerHTML=data.summary.map(row=>`<tr><td>${esc(row.employeeCode)}</td><td>${esc(row.workerName)}</td><td>${esc(row.bankName)}</td><td>${esc(row.bankAccountNumber)}</td><td>${row.workDays}</td><td>${row.roomCount}</td><td>${row.easyRoomCount}</td><td>${row.mediumRoomCount}</td><td>${row.hardRoomCount}</td><td>${durationText(row.totalMinutes)}</td></tr>`).join("")||emptyRow(10);
+      $("#payroll-details").innerHTML=data.details.map(row=>`<tr><td>${esc(row.workDate)}</td><td>${esc(row.employeeCode)} / ${esc(row.workerName)}</td><td>${esc(row.hotelName)} / ${esc(row.roomNumber)}</td><td>${esc(row.timeSlot)}</td><td>${esc(row.startedAt)} / ${esc(row.completedAt)}</td><td>${["","쉬움","보통","어려움"][row.difficulty]}</td><td>${esc(row.amenities)}</td><td>${esc(row.notes)}</td></tr>`).join("")||emptyRow(8);
+    }catch(error){
+      $("#payroll-export").disabled=true;
+      $("#payroll-table").innerHTML=emptyRow(10,"월별 기록을 생성해 주세요.");
+      $("#payroll-details").innerHTML=emptyRow(8,"저장된 월별 상세 기록이 없습니다.");
+      $("#payroll-meta").textContent="월별 기록이 아직 생성되지 않았습니다.";
+      if(error.status!==404)showError(error);
+    }
+  }
+  $$("#import-form,#hotel-form,#team-form,#worker-form,#worker-edit-form,#room-form,#dayoff-form,#amenity-form").forEach(form=>form.addEventListener("submit",async event=>{
+    event.preventDefault(); clearError();
+    try {
+      if(form.id==="import-form"){
+        const data=new FormData(); data.append("file",$("#excel-file").files[0]);
+        const result=await api(`/api/schedules/import?date=${encodeURIComponent($("#work-date").value)}`,{method:"POST",body:data});
+        $("#unassigned-panel").classList.add("hidden");
+        alert(`${result.imported}개 객실을 가져왔습니다.`+(result.errors.length?`\n\n확인할 행:\n${result.errors.join("\n")}`:""));
+      } else {
+        const data=formBody(form); let endpoint="", payload=data;
+        if(form.id==="hotel-form") endpoint="/api/hotels";
+        if(form.id==="team-form"){endpoint="/api/teams";payload={...data,hotelId:Number(data.hotelId)};}
+        if(form.id==="worker-form"){endpoint="/api/workers";payload={...data,teamId:Number(data.teamId),maxDailyRooms:Number(data.maxDailyRooms),age:Number(data.age)};}
+        if(form.id==="worker-edit-form"){endpoint=`/api/workers/${data.workerId}`;payload={...data,teamId:Number(data.teamId),maxDailyRooms:Number(data.maxDailyRooms),age:Number(data.age)};}
+        if(form.id==="room-form"){endpoint="/api/rooms";payload={...data,hotelId:Number(data.hotelId),floor:Number(data.floor),managed:data.managed==="true"};}
+        if(form.id==="dayoff-form"){endpoint=`/api/workers/${data.workerId}/days-off`;payload={date:data.date};}
+        if(form.id==="amenity-form")endpoint="/api/amenities";
+        await api(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      }
+      form.reset();
+      if(form.id==="worker-form") form.querySelector('[name="maxDailyRooms"]').value=8;
+      if(form.id==="worker-edit-form")$("#worker-edit-dialog").close();
+      await refreshAll();
+    } catch(error) { showError(error); }
+  }));
+  $("#generate-button").addEventListener("click",async()=>{
+    clearError();
+    try{
+      const result=await api(`/api/schedules/generate?date=${encodeURIComponent($("#work-date").value)}`,{method:"POST"});
+      $("#unassigned-panel").classList.toggle("hidden",!result.unassigned);
+      $("#unassigned-list").innerHTML=result.unassignedRooms.map(x=>`<div class="notice">${esc(x.hotel)} · ${x.floor}층 ${esc(x.roomNumber)} — ${esc(x.reason)}</div>`).join("");
+      await refreshSchedule();
+    }catch(error){showError(error);}
+  });
+  $("#refresh-button").addEventListener("click",()=>{$("#unassigned-panel").classList.add("hidden");refreshSchedule();});
+  $("#work-date").addEventListener("change",()=>{$("#unassigned-panel").classList.add("hidden");refreshSchedule();});
+  $("#work-date").addEventListener("change",refreshRecords);
+  $("#records-refresh").addEventListener("click",refreshRecords);
+  $("#amenity-save-defaults").addEventListener("click",async()=>{
+    clearError();
+    const items=[...document.querySelectorAll(".amenity-default-checkbox")].map(input=>({
+      id:Number(input.dataset.id),
+      active:input.checked
+    }));
+    try{
+      await api("/api/amenities/defaults",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({items})});
+      await refreshAll();
+    }catch(error){showError(error);}
+  });
+  $("#payroll-month").addEventListener("change",refreshPayroll);
+  $("#payroll-generate").addEventListener("click",async()=>{
+    const [year,month]=($("#payroll-month").value||"").split("-").map(Number);
+    if(!year||!month)return;
+    try{await api(`/api/payroll/${year}/${month}/generate`,{method:"POST"});await refreshPayroll();}
+    catch(error){showError(error);}
+  });
+  $("#payroll-export").addEventListener("click",()=>{
+    const [year,month]=($("#payroll-month").value||"").split("-");
+    if(year&&month)window.location.href=`/api/payroll/${year}/${month}/export`;
+  });
+  $("#records-table").addEventListener("click",async event=>{
+    const button=event.target.closest(".record-save");if(!button)return;
+    const row=button.closest("tr"),value=name=>row.querySelector(`[data-field="${name}"]`).value;
+    const amenities=Object.fromEntries([...row.querySelectorAll('[data-field="amenity"]')].map(input=>[input.dataset.name,input.checked]));
+    const payload={timeSlot:value("timeSlot"),startedAt:value("startedAt"),completedAt:value("completedAt"),difficulty:Number(value("difficulty")),notes:value("notes"),amenities};
+    try{
+      await api(`/api/schedules/${row.dataset.assignment}/record`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      await refreshRecords();
+    }catch(error){showError(error);}
+  });
+  $("#room-filter").addEventListener("change",()=>api("/api/rooms").then(renderRooms).catch(showError));
+  $("#schedule-table").addEventListener("click",async event=>{
+    const button=event.target.closest(".confirm-button"); if(!button)return;
+    try{await api(`/api/schedules/${button.dataset.id}/confirm`,{method:"POST"});await refreshSchedule();}
+    catch(error){showError(error);}
+  });
+  document.addEventListener("click",async event=>{
+    const editButton=event.target.closest(".worker-edit");
+    const amenityButton=event.target.closest(".amenity-toggle");
+    if(editButton){
+      const worker=workerData.find(item=>String(item.id)===editButton.dataset.id);
+      if(!worker)return;
+      const form=$("#worker-edit-form");
+      for(const field of ["employeeCode","name","phoneNumber","email","bankName","bankAccountNumber","age","gender","address","teamId","role","maxDailyRooms"]){
+        const input=form.elements.namedItem(field);
+        input.value=worker[field]??"";
+      }
+      form.elements.namedItem("workerId").value=worker.id;
+      $("#worker-edit-dialog").showModal();
+      return;
+    }
+    if(amenityButton){
+      try{
+        await api(`/api/amenities/${amenityButton.dataset.id}/active`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({active:amenityButton.dataset.active==="true"})});
+        await refreshAll();
+      }catch(error){showError(error);}
+      return;
+    }
+    const statusButton=event.target.closest(".status-toggle");
+    const roomButton=event.target.closest(".room-toggle");
+    if(!statusButton&&!roomButton)return;
+    try{
+      clearError();
+      if(statusButton){
+        const path={hotel:"hotels",team:"teams",worker:"workers"}[statusButton.dataset.kind];
+        await api(`/api/${path}/${statusButton.dataset.id}/active`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({active:statusButton.dataset.active==="true"})});
+      }else{
+        await api(`/api/rooms/${roomButton.dataset.id}/managed`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({managed:roomButton.dataset.managed==="true"})});
+      }
+      await refreshAll();
+    }catch(error){showError(error);}
+  });
+  $("#worker-edit-cancel").addEventListener("click",()=>$("#worker-edit-dialog").close());
+  $("#logout-button").addEventListener("click",async()=>{
+    try{await api("/logout",{method:"POST"});}catch(error){showError(error);}
+    csrfDetails=null;window.location.href="/login";
+  });
+  $("#template-button").addEventListener("click",()=>{window.location.href="/api/schedules/template";});
+  const pageInfo={schedule:["오늘의 스케줄","내일 청소할 객실을 가져오고 팀별로 배정하세요."],records:["일별 청소기록","배정된 직원의 객실별 청소 실적을 입력하고 확인합니다."],payroll:["월별 급여자료","개인별 월간 작업량을 저장하고 엑셀로 내보냅니다."],hotels:["호텔 관리","운영 호텔과 스케줄 대상 호텔 정보를 등록합니다."],teams:["팀 · 직원 관리","팀장과 청소원을 등록하고 휴무 일정을 관리합니다."],rooms:["객실 관리","호텔별 층과 관리 대상 객실을 등록합니다."]};
+  $$("nav button").forEach(button=>button.addEventListener("click",()=>{
+    $$("nav button").forEach(x=>x.classList.toggle("active",x===button));
+    Object.keys(pageInfo).forEach(key=>$(`#${key}-page`).classList.toggle("hidden",key!==button.dataset.page));
+    $("#page-title").textContent=pageInfo[button.dataset.page][0];$("#page-subtitle").textContent=pageInfo[button.dataset.page][1];
+    if(button.dataset.page==="records")refreshRecords();
+    if(button.dataset.page==="payroll")refreshPayroll();
+  }));
+  refreshAll();
+</script>
+</body>
+</html>

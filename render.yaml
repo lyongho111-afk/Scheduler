@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: scheduler
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        value: root
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SCHEDULER_ADMIN_USERNAME
+        sync: false
+      - key: SCHEDULER_ADMIN_PASSWORD
+        sync: false
+      - key: SCHEDULER_ENCRYPTION_KEY
+        sync: false
